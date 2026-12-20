@@ -39,10 +39,10 @@ fn add_player(mut commands: Commands) {
 
 fn respond_to_mouse_wheel_turn(
     mut query: Query<&mut Transform, With<Player>>,
-    mut mouse_wheel_event: EventReader<bevy::input::mouse::MouseWheel>,
+    mut mouse_wheel_event: MessageReader<bevy::input::mouse::MouseWheel>,
 ) {
     for _event in mouse_wheel_event.read() {
-        let mut player_position = query.single_mut();
+        let mut player_position = query.single_mut().unwrap();
         // Do something
         player_position.translation.x += 16.0;
     }
@@ -60,7 +60,7 @@ fn get_player_position(app: &mut App) -> Vec2 {
     // else this assert goes off.
     assert_eq!(count_n_players(app), 1);
     let mut query = app.world_mut().query::<(&Transform, &Player)>();
-    let (transform, _) = query.single(app.world());
+    let (transform, _) = query.single(app.world()).unwrap();
     transform.translation.xy()
 }
 
@@ -70,7 +70,7 @@ mod tests {
 
     #[test]
     fn test_can_create_app() {
-        create_app();
+        let _app = create_app();
     }
 
     #[test]
@@ -103,11 +103,12 @@ mod tests {
         assert_eq!(Vec2::new(0.0, 0.0), get_player_position(&mut app));
 
         // Scroll the mouse
-        app.world_mut().send_event(bevy::input::mouse::MouseWheel {
+        app.world_mut().write_message(bevy::input::mouse::MouseWheel {
             unit: bevy::input::mouse::MouseScrollUnit::Line,
             x: 10.0,
             y: 10.0,
             window: Entity::PLACEHOLDER,
+            phase: bevy::input::touch::TouchPhase::Moved,
         });
         app.update();
 
